@@ -210,3 +210,50 @@ clean_prompt = isolate_prompt(user_prompt)
 - Use `parse_llm_json()` for all LLM JSON responses - never use raw `json.loads()`
 - Wrap LLM operations with `retry_with_feedback()` for automatic error recovery
 - Apply `isolate_prompt()` when user content might be confused with instructions
+
+## PR #63 Split Decision: Protocols Deferred (2025-10-22)
+
+### Issue
+
+PR #63 (Super-Planner Phase 2) contained advanced protocol implementations that introduced 44+ type errors and violated Zero-BS and Ruthless Simplicity principles.
+
+### Root Cause
+
+- **Overly complex protocols**: 1866 lines of protocol code vs 61 lines of Task model
+- **Undefined field references**: Protocols referenced fields (version, priority, metadata, etc.) that don't exist in Task model
+- **State enum mismatch**: Code used TaskState values (NOT_STARTED, ASSIGNED) not in enum definition
+- **Model-protocol disconnect**: Protocols were over-engineered with features Task model doesn't support
+
+### Solution
+
+**Split PR into two parts (Option 3):**
+
+1. **Core Planner PR (kept - merges successfully)**
+   - Task and Project models (models.py)
+   - Storage and persistence (storage.py)
+   - Orchestrator with real agent execution (orchestrator.py)
+   - CLI tools (project_planner, smart_decomposer)
+   - All type checks pass, tests work
+
+2. **Advanced Protocols PR (deferred - needs rework)**
+   - Removed amplifier/planner/protocols/ (6 files, 1866 lines)
+   - Future PR must either:
+     a) Extend Task model with needed fields
+     b) Simplify protocols to match existing Task model
+     c) Create separate protocol layer with clear boundaries
+
+### Key Changes
+
+- ✅ Deleted amplifier/planner/protocols/ directory
+- ✅ Fixed import paths (..core.models → ..models)
+- ✅ Fixed TaskState enum values (PENDING/IN_PROGRESS/COMPLETED/BLOCKED)
+- ✅ Implemented real _execute_with_agent with validation
+- ✅ All planner module type checks now pass
+
+### Prevention
+
+1. **Design contract first**: Define Task model capabilities before building protocol layer
+2. **Align implementations**: Protocol code must use only fields defined in model
+3. **Test early**: Catch type errors before PR submission
+4. **Ruthless simplicity**: Question if protocols add proportional value
+5. **Split large PRs**: When feature set exceeds model capabilities, split into phases
