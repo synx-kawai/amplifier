@@ -85,7 +85,7 @@ class Insight:
 class PrincipleKnowledgeExtractor:
     """Extracts deep knowledge from AI-First Principles."""
 
-    def __init__(self, loader: PrincipleLoader = None):
+    def __init__(self, loader: PrincipleLoader | None = None):
         """Initialize the knowledge extractor."""
         self.loader = loader or PrincipleLoader()
         self.concepts: dict[str, Concept] = {}

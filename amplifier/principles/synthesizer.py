@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 class PrincipleSynthesizer:
     """Synthesizes AI-First principles for specific contexts and use cases."""
 
-    def __init__(self, loader: PrincipleLoader = None):
+    def __init__(self, loader: PrincipleLoader | None = None):
         """Initialize the synthesizer with a principle loader."""
         self.loader = loader or PrincipleLoader()
         self.synthesis_cache = {}
@@ -147,7 +147,7 @@ class PrincipleSynthesizer:
 
     def generate_implementation_roadmap(self, target_principles: list[int]) -> dict:
         """Generate an implementation roadmap for adopting principles."""
-        principles = [self.loader.get_principle(num) for num in target_principles if self.loader.get_principle(num)]
+        principles = [p for p in [self.loader.get_principle(num) for num in target_principles] if p is not None]
 
         # Group into phases
         phases = {
@@ -382,7 +382,7 @@ class PrincipleSynthesizer:
         for principle in principles:
             deps = []
             # Find principles that this one references
-            for related in principle.related_principles:
+            for related in principle.related_principles or []:
                 if any(p.number == related for p in principles):
                     deps.append(related)
 

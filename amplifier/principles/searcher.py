@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 class PrincipleSearcher:
     """Advanced search and discovery for AI-First principles."""
 
-    def __init__(self, loader: PrincipleLoader = None):
+    def __init__(self, loader: PrincipleLoader | None = None):
         """Initialize the searcher with a principle loader."""
         self.loader = loader or PrincipleLoader()
         self._build_indices()
@@ -37,17 +37,17 @@ class PrincipleSearcher:
             self.category_index[principle.category].add(principle.number)
 
             # Build relationship graph
-            for related in principle.related_principles:
+            for related in principle.related_principles or []:
                 self.relationship_graph[principle.number].add(related)
                 self.relationship_graph[related].add(principle.number)  # Bidirectional
 
     def search(
         self,
-        query: str = None,
-        category: str = None,
-        keywords: list[str] = None,
-        min_examples: int = None,
-        has_checklist: bool = None,
+        query: str | None = None,
+        category: str | None = None,
+        keywords: list[str] | None = None,
+        min_examples: int | None = None,
+        has_checklist: bool | None = None,
     ) -> list[Principle]:
         """Advanced search with multiple filters."""
         results = set(self.loader.principles.keys())
@@ -78,7 +78,7 @@ class PrincipleSearcher:
             example_results = set()
             for num in results:
                 principle = self.loader.get_principle(num)
-                if principle and len(principle.examples) >= min_examples:
+                if principle and len(principle.examples or []) >= min_examples:
                     example_results.add(num)
             results &= example_results
 
@@ -87,7 +87,7 @@ class PrincipleSearcher:
             checklist_results = set()
             for num in results:
                 principle = self.loader.get_principle(num)
-                if principle and bool(principle.checklist) == has_checklist:
+                if principle and (len(principle.checklist or []) > 0) == has_checklist:
                     checklist_results.add(num)
             results &= checklist_results
 
@@ -123,9 +123,9 @@ class PrincipleSearcher:
                 score += 10
 
             # Related principles
-            if principle.number in source.related_principles:
+            if principle.number in (source.related_principles or []):
                 score += 20
-            if principle_number in principle.related_principles:
+            if principle_number in (principle.related_principles or []):
                 score += 20
 
             # Keyword overlap
@@ -196,7 +196,7 @@ class PrincipleSearcher:
 
         return clusters
 
-    def find_learning_path(self, start_principles: list[int] = None) -> list[int]:
+    def find_learning_path(self, start_principles: list[int] | None = None) -> list[int]:
         """Generate a learning path through principles."""
         if start_principles is None:
             # Default starting points
@@ -219,7 +219,7 @@ class PrincipleSearcher:
             path.append(current)
 
             # Add related principles to queue
-            for related in principle.related_principles:
+            for related in principle.related_principles or []:
                 if related not in visited:
                     queue.append(related)
 
@@ -233,7 +233,7 @@ class PrincipleSearcher:
 
         analysis = {
             "principle": principle.to_dict(),
-            "direct_relations": principle.related_principles,
+            "direct_relations": principle.related_principles or [],
             "reverse_relations": [],  # Principles that reference this one
             "cluster_members": [],
             "connection_strength": {},
@@ -241,7 +241,7 @@ class PrincipleSearcher:
 
         # Find reverse relations
         for other in self.loader.get_all_principles():
-            if principle_number in other.related_principles:
+            if principle_number in (other.related_principles or []):
                 analysis["reverse_relations"].append(other.number)
 
         # Find cluster members
@@ -259,7 +259,7 @@ class PrincipleSearcher:
             # Check for shared connections
             connected_principle = self.loader.get_principle(connected)
             if connected_principle:
-                shared = set(principle.related_principles) & set(connected_principle.related_principles)
+                shared = set(principle.related_principles or []) & set(connected_principle.related_principles or [])
                 strength += len(shared) * 0.5
 
             analysis["connection_strength"][connected] = strength
@@ -312,7 +312,7 @@ class PrincipleSearcher:
         for num in self.loader.principles:
             principle = self.loader.get_principle(num)
             if principle:
-                connection_counts[num] = len(principle.related_principles)
+                connection_counts[num] = len(principle.related_principles or [])
 
         most_connected = sorted(connection_counts.items(), key=lambda x: x[1], reverse=True)[:5]
 
@@ -321,22 +321,42 @@ class PrincipleSearcher:
         for num in self.loader.principles:
             principle = self.loader.get_principle(num)
             if principle:
-                example_counts[num] = len(principle.examples)
+                example_counts[num] = len(principle.examples or [])
 
         most_examples = sorted(example_counts.items(), key=lambda x: x[1], reverse=True)[:5]
+
+        # Build connected principles list
+        most_connected_principles = []
+        for num, count in most_connected:
+            principle = self.loader.get_principle(num)
+            if principle:
+                most_connected_principles.append(
+                    {
+                        "number": num,
+                        "name": principle.name,
+                        "connections": count,
+                    }
+                )
+
+        # Build example principles list
+        most_examples_principles = []
+        for num, count in most_examples:
+            principle = self.loader.get_principle(num)
+            if principle:
+                most_examples_principles.append(
+                    {
+                        "number": num,
+                        "name": principle.name,
+                        "examples": count,
+                    }
+                )
 
         # Build report
         report = {
             "statistics": stats,
             "clusters": self.find_clusters(),
-            "most_connected": [
-                {"number": num, "name": self.loader.get_principle(num).name, "connections": count}
-                for num, count in most_connected
-            ],
-            "most_examples": [
-                {"number": num, "name": self.loader.get_principle(num).name, "examples": count}
-                for num, count in most_examples
-            ],
+            "most_connected": most_connected_principles,
+            "most_examples": most_examples_principles,
             "coverage": {
                 "with_related": len([p for p in self.loader.get_all_principles() if p.related_principles]),
                 "with_examples": stats["with_examples"],

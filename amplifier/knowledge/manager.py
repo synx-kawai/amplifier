@@ -37,6 +37,7 @@ class KnowledgeManager:
         """Get the knowledge loader, initializing if needed."""
         if self._loader is None:
             self.initialize()
+        assert self._loader is not None, "Loader must be initialized"
         return self._loader
 
     def get_concepts(self) -> list[dict]:

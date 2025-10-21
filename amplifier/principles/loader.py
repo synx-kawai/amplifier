@@ -3,6 +3,7 @@
 import logging
 import re
 from dataclasses import dataclass
+from dataclasses import field
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -20,27 +21,12 @@ class Principle:
     description: str | None = None
     content: str | None = None
     metadata: dict | None = None
-    related_principles: list[int] = None
-    examples: list[dict] = None
-    implementation_approaches: list[dict] = None
-    common_pitfalls: list[str] = None
-    tools: list[str] = None
-    checklist: list[str] = None
-
-    def __post_init__(self):
-        """Initialize empty lists for list attributes if None."""
-        if self.related_principles is None:
-            self.related_principles = []
-        if self.examples is None:
-            self.examples = []
-        if self.implementation_approaches is None:
-            self.implementation_approaches = []
-        if self.common_pitfalls is None:
-            self.common_pitfalls = []
-        if self.tools is None:
-            self.tools = []
-        if self.checklist is None:
-            self.checklist = []
+    related_principles: list[int] = field(default_factory=list)
+    examples: list[dict] = field(default_factory=list)
+    implementation_approaches: list[dict] = field(default_factory=list)
+    common_pitfalls: list[str] = field(default_factory=list)
+    tools: list[str] = field(default_factory=list)
+    checklist: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         """Convert principle to dictionary."""
@@ -62,7 +48,7 @@ class Principle:
 class PrincipleLoader:
     """Loads and parses AI-First principles from markdown files."""
 
-    def __init__(self, principles_dir: Path = None):
+    def __init__(self, principles_dir: Path | None = None):
         """Initialize the loader with principles directory."""
         if principles_dir is None:
             # Default to ai-first-principles in project root
@@ -131,7 +117,7 @@ class PrincipleLoader:
                 # Count Good: and Bad: pairs
                 good_examples = re.findall(r"^Good:", examples_section.group(1), re.MULTILINE)
                 bad_examples = re.findall(r"^Bad:", examples_section.group(1), re.MULTILINE)
-                examples = list(zip(good_examples, bad_examples, strict=False))
+                examples = [{"good": g, "bad": b} for g, b in zip(good_examples, bad_examples, strict=False)]
 
             # Extract common pitfalls
             pitfalls = []
