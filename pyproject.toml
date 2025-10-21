@@ -16,6 +16,7 @@ dependencies = [
     "networkx>=3.5",
     "openai>=1.108.1",
     "pydantic>=2.11.7",
+    "psutil>=7.1.0",
     "pydantic-ai>=1.0.10",
     "pydantic-settings>=2.10.1",
     "pydot>=4.0.1",
@@ -29,12 +30,18 @@ dependencies = [
     "yt-dlp>=2025.9.26",
 ]
 
+[tool.uv]
+package = true
+
 [tool.uv.workspace]
 # Add all projects in the workspace
 members = []
 
 [tool.uv.sources]
 # Example: my-project = { workspace = true }
+
+[project.scripts]
+amplifier-principles = "amplifier.cli.main_principles:cli"
 
 [dependency-groups]
 dev = [
@@ -48,6 +55,9 @@ dev = [
     "ruff>=0.11.10",
     "twine>=6.1.0",
 ]
+
+[tool.setuptools]
+packages = ["amplifier"]
 
 [tool.pyright]
 venvPath = "."
